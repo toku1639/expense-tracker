@@ -11,9 +11,9 @@ type AppShellProps = {
 export function AppShell({ children }: AppShellProps) {
   return (
     <ExpenseInputProvider>
-      <div className="flex min-h-dvh flex-col bg-white text-slate-900">
+      <div className="mx-auto flex h-dvh max-h-dvh w-full max-w-lg flex-col overflow-hidden bg-white text-slate-900">
         <RecurringAutoApply />
-        <main className="pt-safe mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pb-28">
+        <main className="pt-safe min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-4 pb-4 [-webkit-overflow-scrolling:touch]">
           {children}
         </main>
         <BottomNav />

@@ -27,9 +27,10 @@ import {
   formatAmount,
   formatYearMonthLabel,
   getCurrentYearMonth,
+  getLocalTodayString,
   shiftYearMonth,
 } from "@/lib/format";
-import { getExpenses } from "@/lib/expenses";
+import { getExpenses, yearMonthDateBounds } from "@/lib/expenses";
 import { applyDueRecurringExpenses } from "@/lib/recurring-expenses";
 import type { ExpenseDocument } from "@/types/expense";
 
@@ -85,7 +86,14 @@ export function AnalyticsDashboard() {
     setLoading(true);
     setError(null);
     try {
-      setExpenses(await getExpenses());
+      const fromYm = shiftYearMonth(getCurrentYearMonth(), -13);
+      const { fromDate } = yearMonthDateBounds(fromYm);
+      setExpenses(
+        await getExpenses({
+          fromDate,
+          toDate: getLocalTodayString(),
+        }),
+      );
     } catch {
       setError("分析データの読み込みに失敗しました。");
       setExpenses([]);

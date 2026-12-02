@@ -102,24 +102,31 @@ export function CalendarView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const cells = useMemo(() => buildMonthCells(yearMonth), [yearMonth]);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      setExpenses(await getExpenses());
+      const monthCells = buildMonthCells(yearMonth);
+      const fromDate = monthCells[0]?.date;
+      const toDate = monthCells[monthCells.length - 1]?.date;
+      setExpenses(
+        await getExpenses(
+          fromDate && toDate ? { fromDate, toDate } : undefined,
+        ),
+      );
     } catch {
       setError("データの読み込みに失敗しました。");
       setExpenses([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [yearMonth]);
 
   useEffect(() => {
     load();
   }, [load, savedVersion]);
-
-  const cells = useMemo(() => buildMonthCells(yearMonth), [yearMonth]);
 
   const dayTotals = useMemo(() => {
     const map = new Map<string, { expense: number; income: number }>();

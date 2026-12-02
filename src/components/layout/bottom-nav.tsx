@@ -11,18 +11,31 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const TABS = [
-  { href: "/input", label: "入力", icon: Pencil, match: (p: string) => p === "/input" || p.startsWith("/input/") },
+  {
+    href: "/input",
+    label: "入力",
+    icon: Pencil,
+    match: (p: string) => p === "/input" || p.startsWith("/input/"),
+  },
   {
     href: "/calendar",
     label: "カレンダー",
     icon: CalendarDays,
-    match: (p: string) => p === "/calendar" || p.startsWith("/calendar/"),
+    match: (p: string) =>
+      p === "/calendar" ||
+      p.startsWith("/calendar/") ||
+      p === "/history" ||
+      p.startsWith("/history/"),
   },
   {
     href: "/report",
     label: "レポート",
     icon: ChartPie,
-    match: (p: string) => p === "/report" || p.startsWith("/report/"),
+    match: (p: string) =>
+      p === "/report" ||
+      p.startsWith("/report/") ||
+      p === "/analytics" ||
+      p.startsWith("/analytics/"),
   },
   {
     href: "/budget",
@@ -34,7 +47,11 @@ const TABS = [
     href: "/menu",
     label: "メニュー",
     icon: Ellipsis,
-    match: (p: string) => p === "/menu" || p.startsWith("/menu/"),
+    match: (p: string) =>
+      p === "/menu" ||
+      p.startsWith("/menu/") ||
+      p === "/search" ||
+      p.startsWith("/search/"),
   },
 ] as const;
 
@@ -43,27 +60,28 @@ export function BottomNav() {
 
   return (
     <nav
-      className="pb-safe fixed inset-x-0 bottom-0 z-50 px-3"
+      className="nav-safe shrink-0 border-t border-slate-200 bg-white"
       aria-label="メインナビゲーション"
     >
-      <div className="mx-auto flex max-w-lg items-stretch justify-between rounded-full border border-slate-200 bg-white/95 px-1 py-1.5 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/90">
+      <div className="mx-auto grid h-[3.25rem] max-w-lg grid-cols-5">
         {TABS.map(({ href, label, icon: Icon, match }) => {
           const active = match(pathname);
           return (
             <Link
               key={href}
               href={href}
-              className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full px-1 py-1.5 text-[10px] font-medium transition ${
-                active
-                  ? "bg-slate-100 text-teal-700"
-                  : "text-slate-600 hover:text-slate-800"
+              className={`flex h-full min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] font-medium leading-none transition-colors ${
+                active ? "text-teal-700" : "text-slate-500"
               }`}
             >
               <Icon
-                className="h-5 w-5"
+                className="h-5 w-5 shrink-0"
                 strokeWidth={active ? 2.5 : 2}
+                aria-hidden
               />
-              <span className="truncate">{label}</span>
+              <span className="max-w-full whitespace-nowrap text-center tracking-tight">
+                {label}
+              </span>
             </Link>
           );
         })}

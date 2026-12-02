@@ -8,9 +8,10 @@ import {
   query,
   serverTimestamp,
   updateDoc,
+  where,
   type DocumentData,
 } from "firebase/firestore";
-import { createExpense, getExpenses } from "@/lib/expenses";
+import { createExpense, EXPENSES_COLLECTION } from "@/lib/expenses";
 import { getDb } from "@/lib/firebase";
 import { getCurrentYearMonth, shiftYearMonth } from "@/lib/format";
 import type {
@@ -146,13 +147,10 @@ export type ApplyRecurringResult = {
 /**
  * 到来済みの固定収支を自動追加する。
  * 同じ recurringExpenseId + 年月の取引が既にあればスキップ。
+ * 既存判定は固定費由来の取引だけ読む（全件取得しない）。
  */
 export async function applyDueRecurringExpenses(): Promise<ApplyRecurringResult> {
-  const [templates, expenses] = await Promise.all([
-    getRecurringExpenses(),
-    getExpenses(),
-  ]);
-
+  const templates = await getRecurringExpenses();
   const active = templates.filter((t) => t.active);
   if (active.length === 0) {
     return { createdCount: 0, createdIds: [] };
@@ -160,16 +158,33 @@ export async function applyDueRecurringExpenses(): Promise<ApplyRecurringResult>
 
   const today = todayDateString();
   const currentYm = getCurrentYearMonth();
-  const existingKeys = new Set(
-    expenses
-      .filter((e) => e.recurringExpenseId)
-      .map((e) => `${e.recurringExpenseId}:${e.date.slice(0, 7)}`),
+  // 起動を軽くするため、さかのぼりは直近14ヶ月まで
+  const lookbackStart = shiftYearMonth(currentYm, -13);
+
+  const existingKeys = new Set<string>();
+  await Promise.all(
+    active.map(async (template) => {
+      const snap = await getDocs(
+        query(
+          collection(getDb(), EXPENSES_COLLECTION),
+          where("recurringExpenseId", "==", template.id),
+        ),
+      );
+      for (const d of snap.docs) {
+        const date = String(d.data().date ?? "");
+        if (date) existingKeys.add(`${template.id}:${date.slice(0, 7)}`);
+      }
+    }),
   );
 
   const createdIds: string[] = [];
 
   for (const template of active) {
-    const months = yearMonthsFromTo(template.startYearMonth, currentYm);
+    const startYm =
+      template.startYearMonth > lookbackStart
+        ? template.startYearMonth
+        : lookbackStart;
+    const months = yearMonthsFromTo(startYm, currentYm);
     const type = getTransactionType(template);
 
     for (const yearMonth of months) {

@@ -4,8 +4,14 @@ import { Loader2, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CategoryIconBadge } from "@/lib/category-icons";
 import { useExpenseInput } from "@/contexts/expense-input-context";
-import { formatAmount, formatDisplayDate } from "@/lib/format";
-import { getExpenses } from "@/lib/expenses";
+import {
+  formatAmount,
+  formatDisplayDate,
+  getCurrentYearMonth,
+  getLocalTodayString,
+  shiftYearMonth,
+} from "@/lib/format";
+import { getExpenses, yearMonthDateBounds } from "@/lib/expenses";
 import {
   getPaymentMethodLabel,
   getTransactionType,
@@ -31,7 +37,15 @@ export function TransactionSearch() {
     setLoading(true);
     setError(null);
     try {
-      setExpenses(await getExpenses());
+      const fromYm = shiftYearMonth(getCurrentYearMonth(), -24);
+      const { fromDate } = yearMonthDateBounds(fromYm);
+      setExpenses(
+        await getExpenses({
+          fromDate,
+          toDate: getLocalTodayString(),
+          max: 2000,
+        }),
+      );
     } catch {
       setError("検索データの読み込みに失敗しました。");
       setExpenses([]);

@@ -24,7 +24,7 @@ import {
   getCurrentYearMonth,
   shiftYearMonth,
 } from "@/lib/format";
-import { getExpenses } from "@/lib/expenses";
+import { getExpenses, yearMonthDateBounds } from "@/lib/expenses";
 import {
   isExpenseTransaction,
   type ExpenseDocument,
@@ -44,24 +44,39 @@ export function ReportDashboard() {
   const [yearMonth, setYearMonth] = useState(getCurrentYearMonth);
   const [sideTab, setSideTab] = useState<SideTab>("expense");
 
+  const year = yearMonth.slice(0, 4);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      setExpenses(await getExpenses());
+      if (periodMode === "month") {
+        // 前月比のため前月分も含める
+        const prev = shiftYearMonth(yearMonth, -1);
+        const { fromDate } = yearMonthDateBounds(prev);
+        const { toDate } = yearMonthDateBounds(yearMonth);
+        setExpenses(await getExpenses({ fromDate, toDate }));
+      } else {
+        // 前年比のため前年も含める
+        const prevYear = String(Number(year) - 1);
+        setExpenses(
+          await getExpenses({
+            fromDate: `${prevYear}-01-01`,
+            toDate: `${year}-12-31`,
+          }),
+        );
+      }
     } catch {
       setError("レポートの読み込みに失敗しました。");
       setExpenses([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [periodMode, yearMonth, year]);
 
   useEffect(() => {
     load();
   }, [load, savedVersion]);
-
-  const year = yearMonth.slice(0, 4);
 
   const inPeriod = useCallback(
     (row: ExpenseDocument) => {

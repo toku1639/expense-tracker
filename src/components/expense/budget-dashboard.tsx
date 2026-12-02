@@ -13,7 +13,7 @@ import {
   getCurrentYearMonth,
   shiftYearMonth,
 } from "@/lib/format";
-import { getExpenses } from "@/lib/expenses";
+import { getExpenses, yearMonthDateBounds } from "@/lib/expenses";
 import { EXPENSE_CATEGORIES } from "@/types/expense";
 import type { ExpenseDocument } from "@/types/expense";
 
@@ -32,8 +32,9 @@ export function BudgetDashboard() {
     setLoading(true);
     setError(null);
     try {
+      const { fromDate, toDate } = yearMonthDateBounds(yearMonth);
       const [rows, budgets] = await Promise.all([
-        getExpenses(),
+        getExpenses({ fromDate, toDate }),
         getBudgetsForMonth(yearMonth),
       ]);
       setExpenses(rows);
@@ -160,7 +161,7 @@ export function BudgetDashboard() {
         )}
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <section className="rounded-2xl border border-slate-200 bg-white">
         {EXPENSE_CATEGORIES.map((category) => {
           const budget = budgetMap[category] ?? 0;
           const spent = spentByCategory[category] ?? 0;
@@ -171,11 +172,11 @@ export function BudgetDashboard() {
           return (
             <div
               key={category}
-              className="border-b border-slate-100 px-4 py-3 last:border-b-0"
+              className="border-b border-slate-100 px-3 py-3 last:border-b-0 sm:px-4"
             >
               <button
                 type="button"
-                className="flex w-full items-center gap-3 text-left"
+                className="flex w-full min-w-0 items-center gap-2.5 text-left"
                 onClick={() => {
                   setEditingCategory(category);
                   setEditText(budget > 0 ? String(budget) : "");
@@ -183,11 +184,11 @@ export function BudgetDashboard() {
               >
                 <CategoryIconBadge category={category} size="sm" />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-slate-800">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="min-w-0 truncate text-sm font-semibold text-slate-800">
                       {category}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="shrink-0 whitespace-nowrap text-xs tabular-nums text-slate-500">
                       {budget > 0 ? formatAmount(budget) : "未設定"}
                     </p>
                   </div>
@@ -209,32 +210,38 @@ export function BudgetDashboard() {
               </button>
 
               {editing && (
-                <div className="mt-3 flex items-center gap-2">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={editText}
-                    onChange={(e) =>
-                      setEditText(e.target.value.replace(/[^\d]/g, ""))
-                    }
-                    placeholder="予算額"
-                    className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-teal-500"
-                  />
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => saveBudget(category)}
-                    className="rounded-full bg-teal-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-60"
-                  >
-                    保存
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingCategory(null)}
-                    className="rounded-full px-3 py-2 text-xs text-slate-500"
-                  >
-                    取消
-                  </button>
+                <div className="mt-3 space-y-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="shrink-0 text-sm text-slate-500">¥</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={editText}
+                      onChange={(e) =>
+                        setEditText(e.target.value.replace(/[^\d]/g, ""))
+                      }
+                      placeholder="予算額"
+                      autoFocus
+                      className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-teal-500"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => saveBudget(category)}
+                      className="rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+                    >
+                      保存
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingCategory(null)}
+                      className="rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-medium text-slate-600"
+                    >
+                      取消
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

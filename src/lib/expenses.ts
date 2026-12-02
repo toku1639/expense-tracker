@@ -10,6 +10,7 @@ import {
   query,
   serverTimestamp,
   updateDoc,
+  where,
   type DocumentData,
   type QueryConstraint,
 } from "firebase/firestore";
@@ -92,11 +93,35 @@ export async function getExpenseById(
   return toExpenseDocument(snap.id, snap.data());
 }
 
-/** 取引一覧を取得（日付の新しい順） */
+/** YYYY-MM → その月の inclusive 日付範囲 */
+export function yearMonthDateBounds(yearMonth: string): {
+  fromDate: string;
+  toDate: string;
+} {
+  const [y, m] = yearMonth.split("-").map(Number);
+  const last = new Date(y, m, 0).getDate();
+  return {
+    fromDate: `${yearMonth}-01`,
+    toDate: `${yearMonth}-${String(last).padStart(2, "0")}`,
+  };
+}
+
+/** 取引一覧を取得（日付の新しい順）。期間指定で転送量を抑えられる */
 export async function getExpenses(options?: {
   max?: number;
+  fromDate?: string;
+  toDate?: string;
 }): Promise<ExpenseDocument[]> {
-  const constraints: QueryConstraint[] = [orderBy("date", "desc")];
+  const constraints: QueryConstraint[] = [];
+
+  if (options?.fromDate) {
+    constraints.push(where("date", ">=", options.fromDate));
+  }
+  if (options?.toDate) {
+    constraints.push(where("date", "<=", options.toDate));
+  }
+
+  constraints.push(orderBy("date", "desc"));
 
   if (options?.max) {
     constraints.push(limit(options.max));

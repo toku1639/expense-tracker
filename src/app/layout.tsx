@@ -5,7 +5,7 @@ import "./globals.css";
 
 const notoSans = Noto_Sans_JP({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "700"],
   variable: "--font-noto-sans",
   display: "swap",
 });
@@ -50,8 +50,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ja" className={`${notoSans.variable} h-full`}>
-      <body className="min-h-full font-sans antialiased">
+    <html lang="ja" className={`${notoSans.variable} h-full overflow-hidden`}>
+      <body className="h-full overflow-hidden font-sans antialiased">
         <AppShell>{children}</AppShell>
       </body>
     </html>

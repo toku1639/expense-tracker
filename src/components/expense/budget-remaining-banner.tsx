@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { getBudgetsForMonth } from "@/lib/budgets";
 import { getBudgetOverview } from "@/lib/budget-summary";
 import { formatAmount, getCurrentYearMonth } from "@/lib/format";
-import { getExpenses } from "@/lib/expenses";
+import { getExpenses, yearMonthDateBounds } from "@/lib/expenses";
 import { useExpenseInput } from "@/contexts/expense-input-context";
 
 export function BudgetRemainingBanner() {
@@ -16,8 +16,12 @@ export function BudgetRemainingBanner() {
   useEffect(() => {
     let cancelled = false;
     const yearMonth = getCurrentYearMonth();
+    const { fromDate, toDate } = yearMonthDateBounds(yearMonth);
 
-    Promise.all([getExpenses(), getBudgetsForMonth(yearMonth)])
+    Promise.all([
+      getExpenses({ fromDate, toDate }),
+      getBudgetsForMonth(yearMonth),
+    ])
       .then(([expenses, budgets]) => {
         if (cancelled) return;
         const overview = getBudgetOverview(expenses, budgets, yearMonth);
