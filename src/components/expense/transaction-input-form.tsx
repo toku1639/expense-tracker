@@ -6,6 +6,8 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { BudgetRemainingBanner } from "@/components/expense/budget-remaining-banner";
 import { PaymentMethodPicker } from "@/components/expense/payment-method-picker";
 import { ReceiptCameraSection } from "@/components/expense/receipt-camera-section";
+import { VoiceEntrySection } from "@/components/expense/voice-entry-section";
+import type { VoiceEntryItem } from "@/lib/voice-entry";
 import { useExpenseInput } from "@/contexts/expense-input-context";
 import { CategoryIconBadge } from "@/lib/category-icons";
 import { createExpense } from "@/lib/expenses";
@@ -173,6 +175,33 @@ export function TransactionInputForm({
     }
   };
 
+  /** 話して入力：取引ごとに日付・種別・支払方法が違うので、1件ずつそのまま保存する */
+  const saveVoiceItems = async (items: VoiceEntryItem[]) => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      for (const item of items) {
+        await createExpense({
+          itemName: item.itemName.trim(),
+          amount: item.amount,
+          category: item.category,
+          date: item.date,
+          type: item.type,
+          ...(item.type === "expense" && item.paymentMethod
+            ? { paymentMethod: item.paymentMethod }
+            : {}),
+        });
+      }
+      setSuccess(true);
+      notifyExpenseSaved();
+      window.setTimeout(() => setSuccess(false), 1500);
+    } catch {
+      throw new Error("保存に失敗しました。接続を確認してください。");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -235,6 +264,8 @@ export function TransactionInputForm({
           );
         })}
       </div>
+
+      <VoiceEntrySection onSaveItems={saveVoiceItems} disabled={submitting} />
 
       <div className="flex items-center gap-2 border-b border-slate-100 py-3">
         <span className="w-14 shrink-0 text-sm font-semibold text-slate-700">

@@ -15,16 +15,24 @@ export type ReceiptScanResponse = {
   items: ReceiptScanResult[];
 };
 
-/** 無料枠で使いやすい順に試行 */
-const GEMINI_MODELS = [
+/**
+ * 無料枠で使いやすい順に試行。
+ * 「-latest」は Google が最新の Flash に自動で付け替える名前なので、古いモデルの提供終了で止まりにくい。
+ */
+export const GEMINI_MODELS = [
+  "gemini-flash-latest",
+  "gemini-flash-lite-latest",
   "gemini-2.5-flash",
-  "gemini-2.0-flash-lite",
-  "gemini-2.0-flash",
 ] as const;
 
 const MAX_IMAGE_EDGE = 1280;
-const MAX_RETRIES = 3;
-const RETRY_BASE_MS = 2000;
+export const MAX_RETRIES = 3;
+export const RETRY_BASE_MS = 2000;
+
+/** 混雑・上限など、少し待つか別モデルにすれば通る可能性があるエラー */
+export function isRetryableStatus(status: number): boolean {
+  return status === 429 || status === 500 || status === 503;
+}
 
 const CATEGORY_SET = new Set<string>(EXPENSE_CATEGORIES);
 
@@ -52,7 +60,7 @@ function parseDate(value: unknown): string | undefined {
   return value;
 }
 
-function extractJson(text: string): unknown {
+export function extractJson(text: string): unknown {
   const trimmed = text.trim();
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/);
   const raw = fenced ? fenced[1].trim() : trimmed;
@@ -120,7 +128,7 @@ function extractApiMessage(detail: string): string {
   }
 }
 
-function buildScanError(
+export function buildScanError(
   status: number,
   statusText: string,
   detail: string,
@@ -162,6 +170,13 @@ function buildScanError(
     );
   }
 
+  if (status === 503 || status === 500) {
+    return new ReceiptScanError(
+      "AI が混み合っています。1〜2分待ってから再試行してください。",
+      { ...details, reason: "BUSY" },
+    );
+  }
+
   if (status === 404) {
     return new ReceiptScanError(
       `モデルが利用できません（404）。別モデルへの切替を試しました: ${model}`,
@@ -188,7 +203,7 @@ async function fileToBase64(file: Blob): Promise<{ base64: string; mimeType: str
   });
 }
 
-function sleep(ms: number): Promise<void> {
+export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
@@ -294,7 +309,7 @@ JSON形式（この形式のみ）:
     for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
       const response = await callGemini(apiKey, model, base64, mimeType, prompt);
 
-      if (response.status === 429 && attempt < MAX_RETRIES - 1) {
+      if (isRetryableStatus(response.status) && attempt < MAX_RETRIES - 1) {
         await sleep(RETRY_BASE_MS * (attempt + 1));
         continue;
       }
@@ -307,7 +322,7 @@ JSON形式（この形式のみ）:
           detail,
           model,
         );
-        if (response.status === 429 || response.status === 404) {
+        if (isRetryableStatus(response.status) || response.status === 404) {
           break;
         }
         throw lastError;
