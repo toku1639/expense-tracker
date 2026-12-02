@@ -137,7 +137,9 @@ export function RecurringExpenseSheet({
       onSaved();
       onClose();
     } catch {
-      setError("保存に失敗しました。接続と Firestore ルールを確認してください。");
+      setError(
+        "保存に失敗しました。接続と Firestore ルールを確認してください。",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -158,7 +160,7 @@ export function RecurringExpenseSheet({
         aria-label="閉じる"
         onClick={onClose}
       />
-      <div className="pb-safe-lg relative mx-auto w-full max-w-lg rounded-t-2xl bg-white shadow-2xl">
+      <div className="relative mx-auto flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
           <h2
             id={`${formId}-title`}
@@ -176,142 +178,146 @@ export function RecurringExpenseSheet({
           </button>
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          className="max-h-[75dvh] overflow-y-auto px-4 py-4"
-        >
-          <div className="flex flex-col gap-4">
-            <div className="flex overflow-hidden rounded-full border border-slate-200">
-              {(["expense", "income"] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() =>
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          {/* 入力欄だけがスクロールし、「追加する」ボタンは下にいつも見えている */}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+            <div className="flex flex-col gap-4">
+              <div className="flex overflow-hidden rounded-full border border-slate-200">
+                {(["expense", "income"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        type: value,
+                        category:
+                          value === "income"
+                            ? INCOME_CATEGORIES[0]
+                            : EXPENSE_CATEGORIES[0],
+                      }))
+                    }
+                    className={`flex-1 py-2 text-sm font-semibold ${
+                      form.type === value
+                        ? "bg-slate-100 text-teal-700"
+                        : "text-slate-500"
+                    }`}
+                  >
+                    {value === "expense" ? "固定支出" : "固定収入"}
+                  </button>
+                ))}
+              </div>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium text-slate-700">品名</span>
+                <input
+                  type="text"
+                  value={form.itemName}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, itemName: e.target.value }))
+                  }
+                  placeholder={
+                    form.type === "income" ? "例: 給料" : "例: 携帯料金、家賃"
+                  }
+                  className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium text-slate-700">金額</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={amountText}
+                  onChange={(e) => setAmountText(e.target.value)}
+                  placeholder="5000"
+                  className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium text-slate-700">
+                  カテゴリ
+                </span>
+                <select
+                  value={form.category}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, category: e.target.value }))
+                  }
+                  className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+                >
+                  {categories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium text-slate-700">
+                  毎月の計上日
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  max={31}
+                  value={dayText}
+                  onChange={(e) => setDayText(e.target.value)}
+                  className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+                />
+                <span className="text-xs text-slate-500">
+                  31日指定でも、短い月は末日に計上されます
+                </span>
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium text-slate-700">
+                  開始月
+                </span>
+                <input
+                  type="month"
+                  value={form.startYearMonth}
+                  onChange={(e) =>
                     setForm((prev) => ({
                       ...prev,
-                      type: value,
-                      category:
-                        value === "income"
-                          ? INCOME_CATEGORIES[0]
-                          : EXPENSE_CATEGORIES[0],
+                      startYearMonth: e.target.value,
                     }))
                   }
-                  className={`flex-1 py-2 text-sm font-semibold ${
-                    form.type === value
-                      ? "bg-slate-100 text-teal-700"
-                      : "text-slate-500"
-                  }`}
-                >
-                  {value === "expense" ? "固定支出" : "固定収入"}
-                </button>
-              ))}
+                  className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+                />
+              </label>
+
+              <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3 py-3">
+                <span className="text-sm font-medium text-slate-700">有効</span>
+                <input
+                  type="checkbox"
+                  checked={form.active}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, active: e.target.checked }))
+                  }
+                  className="h-5 w-5 accent-teal-600"
+                />
+              </label>
+
+              {error && (
+                <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
+                  {error}
+                </p>
+              )}
             </div>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-slate-700">品名</span>
-              <input
-                type="text"
-                value={form.itemName}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, itemName: e.target.value }))
-                }
-                placeholder={
-                  form.type === "income"
-                    ? "例: 給料"
-                    : "例: 携帯料金、家賃"
-                }
-                className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-slate-700">金額</span>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={amountText}
-                onChange={(e) => setAmountText(e.target.value)}
-                placeholder="5000"
-                className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-slate-700">カテゴリ</span>
-              <select
-                value={form.category}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, category: e.target.value }))
-                }
-                className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
-              >
-                {categories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-slate-700">
-                毎月の計上日
-              </span>
-              <input
-                type="number"
-                min={1}
-                max={31}
-                value={dayText}
-                onChange={(e) => setDayText(e.target.value)}
-                className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
-              />
-              <span className="text-xs text-slate-500">
-                31日指定でも、短い月は末日に計上されます
-              </span>
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-slate-700">開始月</span>
-              <input
-                type="month"
-                value={form.startYearMonth}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    startYearMonth: e.target.value,
-                  }))
-                }
-                className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
-              />
-            </label>
-
-            <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3 py-3">
-              <span className="text-sm font-medium text-slate-700">有効</span>
-              <input
-                type="checkbox"
-                checked={form.active}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, active: e.target.checked }))
-                }
-                className="h-5 w-5 accent-teal-600"
-              />
-            </label>
-
-            {error && (
-              <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
-                {error}
-              </p>
-            )}
           </div>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-teal-600 py-3 text-sm font-semibold text-white shadow-md transition active:scale-[0.98] disabled:opacity-60"
-          >
-            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            {editing ? "更新する" : "追加する"}
-          </button>
+          <div className="pb-safe-lg shrink-0 border-t border-slate-100 bg-white px-4 pt-3">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-teal-600 text-base font-semibold text-white shadow-md transition active:scale-[0.98] disabled:opacity-60"
+            >
+              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              {editing ? "更新する" : "追加する"}
+            </button>
+          </div>
         </form>
       </div>
     </div>
