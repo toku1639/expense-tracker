@@ -199,8 +199,8 @@ export function RecurringExpenseSheet({
           onSubmit={handleSubmit}
           className="flex min-h-0 flex-1 flex-col"
         >
-          {/* 入力欄だけがスクロールし、「追加する」ボタンは下にいつも見えている */}
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+          {/* 追加ボタンはタイトルの右だけに置く（キーボードが出ていても見える） */}
+          <div className="pb-safe-lg min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4">
             <div className="flex flex-col gap-4">
               <div className="flex overflow-hidden rounded-full border border-slate-200">
                 {(["expense", "income"] as const).map((value) => (
@@ -328,16 +328,6 @@ export function RecurringExpenseSheet({
             </div>
           </div>
 
-          <div className="pb-safe-lg shrink-0 border-t border-slate-100 bg-white px-4 pt-3">
-            <button
-              type="submit"
-              disabled={submitting}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-teal-600 text-base font-semibold text-white shadow-md transition active:scale-[0.98] disabled:opacity-60"
-            >
-              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              {editing ? "更新する" : "追加する"}
-            </button>
-          </div>
         </form>
       </div>
     </div>
