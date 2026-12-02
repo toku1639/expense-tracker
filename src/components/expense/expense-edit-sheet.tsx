@@ -7,6 +7,7 @@ import { useExpenseInput } from "@/contexts/expense-input-context";
 import { CategoryIconBadge } from "@/lib/category-icons";
 import { PaymentMethodPicker } from "@/components/expense/payment-method-picker";
 import { deleteExpense, updateExpense } from "@/lib/expenses";
+import { useVisibleViewportStyle } from "@/lib/use-visual-viewport";
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
@@ -23,6 +24,8 @@ type ExpenseEditSheetProps = {
 };
 
 export function ExpenseEditSheet({ expense, onClose }: ExpenseEditSheetProps) {
+  // キーボードが出ても、シートが見えている範囲に収まるようにする
+  const viewportStyle = useVisibleViewportStyle();
   const router = useRouter();
   const { notifyExpenseSaved } = useExpenseInput();
   const formId = useId();
@@ -164,9 +167,11 @@ export function ExpenseEditSheet({ expense, onClose }: ExpenseEditSheetProps) {
 
   const busy = submitting || deleting;
 
+
   return (
     <div
       className="fixed inset-0 z-[60] flex flex-col justify-end"
+      style={viewportStyle}
       role="dialog"
       aria-modal="true"
       aria-labelledby={`${formId}-title`}
@@ -178,7 +183,7 @@ export function ExpenseEditSheet({ expense, onClose }: ExpenseEditSheetProps) {
         onClick={onClose}
       />
 
-      <div className="pb-safe-lg relative mx-auto w-full max-w-lg rounded-t-2xl bg-white shadow-2xl">
+      <div className="pb-safe-lg relative mx-auto flex max-h-[92%] w-full max-w-lg flex-col rounded-t-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
           <h2
             id={`${formId}-title`}
@@ -198,7 +203,7 @@ export function ExpenseEditSheet({ expense, onClose }: ExpenseEditSheetProps) {
 
         <form
           onSubmit={handleSubmit}
-          className="max-h-[75dvh] overflow-y-auto px-4 py-4"
+          className="max-h-[75dvh] min-h-0 overflow-y-auto px-4 py-4"
         >
           <div className="space-y-4">
             <div className="flex overflow-hidden rounded-full border border-slate-200">

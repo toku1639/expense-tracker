@@ -12,6 +12,7 @@ import { useExpenseInput } from "@/contexts/expense-input-context";
 import { ReceiptCameraSection } from "@/components/expense/receipt-camera-section";
 import { createExpense } from "@/lib/expenses";
 import type { ReceiptScanResult } from "@/lib/receipt-scan";
+import { useVisibleViewportStyle } from "@/lib/use-visual-viewport";
 import { EXPENSE_CATEGORIES, type ExpenseInput } from "@/types/expense";
 
 type ExpenseInputSheetProps = {
@@ -35,6 +36,8 @@ const createEmptyForm = (): ExpenseInput => ({
 });
 
 export function ExpenseInputSheet({ isOpen, onClose }: ExpenseInputSheetProps) {
+  // キーボードが出ても、シートが見えている範囲に収まるようにする
+  const viewportStyle = useVisibleViewportStyle();
   const router = useRouter();
   const { notifyExpenseSaved } = useExpenseInput();
   const formId = useId();
@@ -201,9 +204,11 @@ export function ExpenseInputSheet({ isOpen, onClose }: ExpenseInputSheetProps) {
 
   if (!isOpen) return null;
 
+
   return (
     <div
       className="fixed inset-0 z-[60] flex flex-col justify-end"
+      style={viewportStyle}
       role="dialog"
       aria-modal="true"
       aria-labelledby={`${formId}-title`}
@@ -216,7 +221,7 @@ export function ExpenseInputSheet({ isOpen, onClose }: ExpenseInputSheetProps) {
       />
 
       <div
-        className="pb-safe-lg relative mx-auto w-full max-w-lg rounded-t-2xl bg-white shadow-2xl"
+        className="pb-safe-lg relative mx-auto flex max-h-[92%] w-full max-w-lg flex-col rounded-t-2xl bg-white shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
           <h2 id={`${formId}-title`} className="text-lg font-semibold text-slate-900">
@@ -232,7 +237,7 @@ export function ExpenseInputSheet({ isOpen, onClose }: ExpenseInputSheetProps) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="max-h-[75dvh] overflow-y-auto px-4 py-4">
+        <form onSubmit={handleSubmit} className="max-h-[75dvh] min-h-0 overflow-y-auto px-4 py-4">
           <div className="space-y-4">
             <ReceiptCameraSection
               formDate={form.date}

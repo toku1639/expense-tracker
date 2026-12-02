@@ -7,6 +7,7 @@ import {
   updateRecurringExpense,
 } from "@/lib/recurring-expenses";
 import { getCurrentYearMonth } from "@/lib/format";
+import { useVisibleViewportStyle } from "@/lib/use-visual-viewport";
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
@@ -42,6 +43,8 @@ export function RecurringExpenseSheet({
   onClose,
   onSaved,
 }: RecurringExpenseSheetProps) {
+  // キーボードが出ても、シートが見えている範囲に収まるようにする
+  const viewportStyle = useVisibleViewportStyle();
   const formId = useId();
   const [form, setForm] = useState<RecurringExpenseFormValues>(createEmptyForm);
   const [amountText, setAmountText] = useState("");
@@ -150,6 +153,7 @@ export function RecurringExpenseSheet({
   return (
     <div
       className="fixed inset-0 z-[60] flex flex-col justify-end"
+      style={viewportStyle}
       role="dialog"
       aria-modal="true"
       aria-labelledby={`${formId}-title`}
@@ -160,7 +164,7 @@ export function RecurringExpenseSheet({
         aria-label="閉じる"
         onClick={onClose}
       />
-      <div className="relative mx-auto flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-2xl bg-white shadow-2xl">
+      <div className="relative mx-auto flex max-h-[92%] w-full max-w-lg flex-col rounded-t-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
           <h2
             id={`${formId}-title`}
@@ -168,17 +172,33 @@ export function RecurringExpenseSheet({
           >
             {title}
           </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-2 text-slate-500 hover:bg-slate-100"
-            aria-label="閉じる"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-1">
+            {/* キーボードが出ていても必ず見える位置にも、追加ボタンを置く */}
+            <button
+              type="submit"
+              form={`${formId}-form`}
+              disabled={submitting}
+              className="flex h-10 items-center gap-1.5 rounded-full bg-teal-600 px-4 text-sm font-semibold text-white disabled:opacity-60"
+            >
+              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              {editing ? "更新" : "追加"}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full p-2 text-slate-500 hover:bg-slate-100"
+              aria-label="閉じる"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+        <form
+          id={`${formId}-form`}
+          onSubmit={handleSubmit}
+          className="flex min-h-0 flex-1 flex-col"
+        >
           {/* 入力欄だけがスクロールし、「追加する」ボタンは下にいつも見えている */}
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
             <div className="flex flex-col gap-4">
